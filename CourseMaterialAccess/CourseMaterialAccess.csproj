@@ -45,9 +45,11 @@
   <ItemGroup>
     <Compile Include="Assignment.cs" />
     <Compile Include="ConsoleReminder.cs" />
+    <Compile Include="ConsoleReminderService.cs" />
     <Compile Include="CourseMaterial.cs" />
     <Compile Include="InvalidMaterialException.cs" />
     <Compile Include="IReminderService.cs" />
+    <Compile Include="LectureNote.cs" />
     <Compile Include="LecturerNotes.cs" />
     <Compile Include="MaterialManager.cs" />
     <Compile Include="Program.cs" />

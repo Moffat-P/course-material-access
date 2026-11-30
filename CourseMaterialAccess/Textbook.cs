@@ -1,17 +1,19 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
 
 namespace CourseMaterialAccess
 {
     internal class Textbook : CourseMaterial
     {
-        public Textbook(int id, string moduleName, string title, int semester, DateTime availableDate)
-            : base(id, moduleName, title, semester, "Textbook", availableDate)
-        {
-        }
+
+        public Textbook(string title,string moduleName) : base (title, moduleName) { }
 
         public override string GetReminder()
         {
-            return $"Textbook available for Module {ModuleName}.";
+            return $"Textbook for {ModuleName} is available : {title}";
         }
     }
 }
