@@ -1,52 +1,35 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace CourseMaterialAccess
 {
     internal abstract class CourseMaterial
     {
-        int id;
-        string moduleName;
-        string title;
-        int semester;
-        string materialType; //e.g. Notes, Assignments, Textbook
-        string filePath;
-        DateTime relatedDate;
-        bool reminderSet;
+        public int Id { get; protected set; }
+        public string ModuleName { get; protected set; }
+        public string Title { get; protected set; }
+        public int Semester { get; protected set; }
 
-        public CourseMaterial(int id, string moduleName, string title, int semester, string materialType, string filePath, DateTime relatedDate)
+        /// "Assignment", "Textbook", or "LecturerNotes"
+        public string MaterialType { get; protected set; }
+
+        /// Due date (for assignments) or availability/study date (for textbook/notes).
+        public DateTime RelatedDate { get; protected set; }
+
+        protected CourseMaterial(int id, string moduleName, string title, int semester, string materialType, DateTime relatedDate)
         {
-            this.id = id;
-            this.moduleName = moduleName;
-            this.title = title;
-            this.semester = semester;
-            this.materialType = materialType;
-            this.filePath = filePath;
-            this.relatedDate = relatedDate;
-            reminderSet = false;
+            Id = id;
+            ModuleName = moduleName;
+            Title = title;
+            Semester = semester;
+            MaterialType = materialType;
+            RelatedDate = relatedDate;
         }
-
-        public CourseMaterial(string title, string moduleName)
-        {
-            this.title = title;
-            this.moduleName = moduleName;
-        }
-
-        public int Id { get => id; set => id = value; }
-        public string ModuleName { get => moduleName; set => moduleName = value; }
-        
-        public int Semester { get => semester; set => semester = value; }
-        public string MaterialType { get => materialType; set => materialType = value; }
-        public string FilePath { get => filePath; set => filePath = value; }
-        public DateTime RelatedDate { get => relatedDate; set => relatedDate = value; }
 
         public void ShowDetails()
         {
-            Console.WriteLine($"{moduleName} - {materialType} ({filePath})");
+            Console.WriteLine($"[{MaterialType}] {ModuleName} | {Title} | Semester {Semester} | Date: {RelatedDate:yyyy-MM-dd HH:mm}");
         }
+
         public abstract string GetReminder();
     }
 }

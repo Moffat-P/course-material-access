@@ -1,9 +1,5 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
 using System.Threading;
-using System.Threading.Tasks;
 
 namespace CourseMaterialAccess
 {
@@ -16,12 +12,14 @@ namespace CourseMaterialAccess
         {
             this.manager = manager;
         }
+
         public void Start()
         {
             thread = new Thread(new ThreadStart(Run));
-            thread.IsBackground = true;  
+            thread.IsBackground = true;
             thread.Start();
         }
+
         private void Run()
         {
             while (true)
@@ -35,7 +33,7 @@ namespace CourseMaterialAccess
                     Console.WriteLine("Reminder error: " + ex.Message);
                 }
 
-                Thread.Sleep(60000); // wait 60 seconds
+                Thread.Sleep(60000); // check every 60 seconds
             }
         }
     }

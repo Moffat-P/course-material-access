@@ -1,8 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using System.Globalization;
 
 namespace CourseMaterialAccess
 {
@@ -14,32 +12,39 @@ namespace CourseMaterialAccess
         ListAll,
         Exit
     }
+
     internal class Program
     {
+        // Custom delegate for .NET Framework compatibility
         public delegate void MaterialDueHandler(CourseMaterial material);
+
         static void Main(string[] args)
         {
             var manager = new MaterialManager();
             var reminder = new ConsoleReminder();
+
             manager.OnMaterialDue += reminder.SendReminder;
 
             var reminderThread = new ReminderThread(manager);
             reminderThread.Start();
 
             bool running = true;
+
             while (running)
             {
+                Console.WriteLine("\n===== COURSE MATERIAL MANAGER =====");
                 foreach (MaterialMenu option in Enum.GetValues(typeof(MaterialMenu)))
                 {
                     Console.WriteLine($"{(int)option}. {option}");
                 }
                 Console.Write("Choice: ");
 
-                int input = int.Parse(Console.ReadLine());
-
-                if (input > 5 || input < 1)
+                if (!int.TryParse(Console.ReadLine(), out int input) ||
+                    input < (int)MaterialMenu.AddMaterial ||
+                    input > (int)MaterialMenu.Exit)
                 {
-                    Console.WriteLine("Invalid option. Try again");
+                    Console.WriteLine("Invalid option. Try again.");
+                    continue;
                 }
 
                 MaterialMenu choice = (MaterialMenu)input;
@@ -51,29 +56,37 @@ namespace CourseMaterialAccess
                         case MaterialMenu.AddMaterial:
                             AddMaterial(manager);
                             break;
+
                         case MaterialMenu.SearchMaterial:
                             Console.Write("Enter keyword: ");
-                            string key = Console.ReadLine();
-                            manager.SearchMaterial(key);
-                            manager.CheckDueMaterials();
+                            {
+                                string key = (Console.ReadLine() ?? string.Empty).Trim();
+                                manager.SearchMaterial(key);
+                                manager.CheckDueMaterials();
+                            }
                             break;
+
                         case MaterialMenu.ListByModule:
                             Console.Write("Enter module name: ");
-                            string mod = Console.ReadLine();
-                            manager.ListByModule(mod);
-                            manager.CheckDueMaterials();
+                            {
+                                string mod = (Console.ReadLine() ?? string.Empty).Trim();
+                                manager.ListByModule(mod);
+                                manager.CheckDueMaterials();
+                            }
                             break;
+
                         case MaterialMenu.ListAll:
                             manager.ListAll();
                             manager.CheckDueMaterials();
                             break;
+
                         case MaterialMenu.Exit:
                             Console.WriteLine("Closing Program....");
                             running = false;
                             break;
                     }
 
-                } 
+                }
                 catch (InvalidMaterialException e)
                 {
                     Console.WriteLine($"Error: {e.Message}");
@@ -83,43 +96,89 @@ namespace CourseMaterialAccess
                     Console.WriteLine($"Unexpected error: {ex.Message}");
                 }
             }
-
         }
 
         private static void AddMaterial(MaterialManager manager)
         {
-            Console.Write("Enter ID: ");
-            int id = int.Parse(Console.ReadLine());
+            int id = ReadInt("Enter ID: ");
 
             Console.Write("Enter Module Name: ");
-            string module = Console.ReadLine();
+            string module = (Console.ReadLine() ?? string.Empty).Trim();
 
-            Console.Write("Enter Semester: ");
-            int sem = int.Parse(Console.ReadLine());
+            int sem = ReadInt("Enter Semester (1 or 2): ", min: 1, max: 2);
 
-            Console.Write("Enter Material Type: ");
-            string type = Console.ReadLine();
+            Console.WriteLine("Select Material Type: 1=Assignment, 2=Textbook, 3=LecturerNotes");
+            int t = ReadInt("Type: ", min: 1, max: 3);
 
-            Console.Write("Enter File Path: ");
-            string path = Console.ReadLine();
+            Console.Write("Enter Title: ");
+            string title = (Console.ReadLine() ?? string.Empty).Trim();
 
-            Console.Write("Enter Related Date (yyyy-MM-dd HH:mm): ");
-            DateTime date = DateTime.Parse(Console.ReadLine());
+            // For all materials we capture a relevant date (due date or availability/study date)
+            DateTime date = ReadDateTime("Enter Date (yyyy-MM-dd HH:mm): ", "yyyy-MM-dd HH:mm");
 
-            if (string.IsNullOrWhiteSpace(module) || sem < 1 || sem > 2)
-                throw new InvalidMaterialException("Invalid material info");
+            if (string.IsNullOrWhiteSpace(module))
+                throw new InvalidMaterialException("Module name cannot be empty.");
 
-            var newMat = new CourseMaterial(id, module, sem, type, path, date);
-            manager.AddMaterial(newMat);
-            var materials = new List<CourseMaterial>
+            CourseMaterial newMat;
+            switch (t)
             {
-                new Assignment("OOP Project", "PRG281", DateTime.Now.AddDays(3)),
-                new Textbook("Data Structures PDF", "DBD281"),
-                new LectureNote("Week 5 Lecture", "WPR181")
-            };
+                case 1: // Assignment
+                    newMat = new Assignment(id, module, title, sem, date);
+                    break;
 
+                case 2: // Textbook
+                    newMat = new Textbook(id, module, title, sem, date);
+                    break;
 
-            Console.ReadLine();
+                case 3: // LecturerNotes
+                    newMat = new LecturerNotes(id, module, title, sem, date);
+                    break;
+
+                default:
+                    throw new InvalidMaterialException("Unknown material type.");
+            }
+
+            manager.AddMaterial(newMat);
+            Console.WriteLine("Material added successfully.");
+        }
+
+        private static int ReadInt(string prompt, int? min = null, int? max = null)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                var s = Console.ReadLine();
+                if (int.TryParse(s, out int val))
+                {
+                    if (min.HasValue && val < min.Value)
+                    {
+                        Console.WriteLine($"Value must be >= {min.Value}.");
+                        continue;
+                    }
+                    if (max.HasValue && val > max.Value)
+                    {
+                        Console.WriteLine($"Value must be <= {max.Value}.");
+                        continue;
+                    }
+                    return val;
+                }
+                Console.WriteLine("Invalid number. Try again.");
+            }
+        }
+
+        private static DateTime ReadDateTime(string prompt, string format)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                var s = Console.ReadLine();
+                if (DateTime.TryParseExact(s, format, CultureInfo.InvariantCulture,
+                    DateTimeStyles.None, out DateTime dt))
+                {
+                    return dt;
+                }
+                Console.WriteLine($"Invalid date/time. Expected format: {format}");
+            }
         }
     }
 }
